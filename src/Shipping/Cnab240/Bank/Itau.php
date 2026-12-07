@@ -117,7 +117,7 @@ class Itau extends AbstractShipping
         $trailerBatch->addField(new Field(4, 7, '0001'));
         $trailerBatch->addField(new Field(8, 8, '5'));
         $trailerBatch->addField(new Field(9, 17));
-        $trailerBatch->addField(new Field(18, 23, Useful::formatCnab('9', (string) ($this->batchSequence + 2), 6)));
+        $trailerBatch->addField(new Field(18, 23, Useful::formatCnab('9', (string) ($this->batchSequence - 1), 6)));
         $trailerBatch->addField(new Field(24, 41, Useful::formatCnab('9', (string) $this->amount, 18, 2)));
         $trailerBatch->addField(new Field(42, 59, '000000000000000000'));
         $trailerBatch->addField(new Field(60, 230));
