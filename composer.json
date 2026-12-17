@@ -51,33 +51,33 @@
       "EdineiValdameri\\Payments\\Tests\\": "tests/"
     }
   },
-    "scripts": {
-      "analyse": "vendor/bin/phpstan analyse",
-      "coverage": "XDEBUG_MODE=coverage vendor/bin/pest --coverage",
-      "format": "vendor/bin/pint",
-      "test": "XDEBUG_MODE=coverage vendor/bin/pest",
-      "test:mutation": "infection --threads=max",
-      "lint:fix": [
-        "vendor/bin/pint",
-        "composer lint:update"
-      ],
-      "lint:static": "phpstan analyse --memory-limit 256M",
-      "lint:deps": "deptrac analyse",
-      "lint:mess": "phpmd src ansi phpmd.xml",
-      "lint:updated": "rector --dry-run",
-      "lint:update": "rector",
-      "ci": [
-        "composer lint",
-        "composer test"
-      ],
-      "lint": [
-        "vendor/bin/pint",
-        "composer lint:static",
-        "composer lint:deps",
-        "composer lint:mess",
-        "composer lint:updated"
-      ]
-    },
+  "scripts": {
+    "analyse": "vendor/bin/phpstan analyse",
+    "coverage": "XDEBUG_MODE=coverage vendor/bin/pest --coverage",
+    "format": "vendor/bin/pint",
+    "test": "XDEBUG_MODE=coverage vendor/bin/pest",
+    "test:mutation": "infection --threads=max",
+    "lint:fix": [
+      "vendor/bin/pint",
+      "composer lint:update"
+    ],
+    "lint:static": "phpstan analyse --memory-limit 256M",
+    "lint:deps": "deptrac analyse",
+    "lint:mess": "phpmd src ansi phpmd.xml",
+    "lint:updated": "rector --dry-run",
+    "lint:update": "rector",
+    "ci": [
+      "composer lint",
+      "composer test"
+    ],
+    "lint": [
+      "vendor/bin/pint",
+      "composer lint:static",
+      "composer lint:deps",
+      "composer lint:mess",
+      "composer lint:updated"
+    ]
+  },
   "config": {
     "sort-packages": true,
     "allow-plugins": {
