@@ -24,6 +24,8 @@ class ItauTest extends TestCase
 
     private BankAccount $account;
 
+    private BankAccount $receiverAccount;
+
     private Itau $bank;
 
     private Address $address;
@@ -36,15 +38,15 @@ class ItauTest extends TestCase
 
     private string $header = '34100000      080211111111000111                    12345 000001234567 9LOREM IPSUM DOLOR SIT AMET    ITAU                                    10101202512595900000000000000                                                                     ';
 
-    private string $headerBatch = '34100011C3001040 211111111000111                    12345 000001234567 9LOREM IPSUM DOLOR SIT AMET                                01          LOREM IPSUM                   00123APTO 123       LOREM IPSUM         12345678SP                  ';
+    private string $headerBatch = '34100011C3001040 211111111000111                    12345 000001234567 9LOREM IPSUM DOLOR SIT AMET                                            LOREM IPSUM                   00123APTO 123       LOREM IPSUM         12345678SP                  ';
 
-    private string $segmentA = '3410001300001A00000034101234 000000123456 9LOREM IPSUM DOLOR SIT AMET CON0000000000000000000101012025REA00000000  00000000000000123456                    00000000000000000000000                    000000111111110001110600004                ';
+    private string $segmentA = '3410001300001A00000034101234 000000012345 9LOREM IPSUM DOLOR SIT AMET CON0000000000000000000101012025REA00000000  00000000000000123456                    00000000000000000000000                    0000001111111100011121          0          ';
 
-    private string $segmentA2 = '3410001300002A00000034101234 000000123456 9LOREM IPSUM DOLOR SIT AMET CON0000000000000000000101012025REA00000000  00000000000000654321                    00000000000000000000000                    000000111111110001110600004                ';
+    private string $segmentA2 = '3410001300002A00000034101234 000000012345 9LOREM IPSUM DOLOR SIT AMET CON0000000000000000000101012025REA00000000  00000000000000654321                    00000000000000000000000                    0000001111111100011121          0          ';
 
-    private string $trailerBatch = '34100015         000005000000000000777777000000000000000000                                                                                                                                                                                     ';
+    private string $trailerBatch = '34100015         000004000000000000777777000000000000000000                                                                                                                                                                                     ';
 
-    private string $trailer = '34199999         000001000007                                                                                                                                                                                                                   ';
+    private string $trailer = '34199999         000001000006                                                                                                                                                                                                                   ';
 
     protected function setUp(): void
     {
@@ -77,9 +79,17 @@ class ItauTest extends TestCase
         $reflectionProperty = new ReflectionProperty($this->bank, 'endLine');
         $this->endLine = $reflectionProperty->getValue($this->bank);
 
+        // Conta do favorecido no Itaú: agência de 4 dígitos e conta de 5, mais o dígito.
+        $this->receiverAccount = $this->createMock(BankAccount::class);
+        $this->receiverAccount->method('getBank')->willReturn(Bank::ITAU);
+        $this->receiverAccount->method('getAgency')->willReturn('1234');
+        $this->receiverAccount->method('getAgencyDigit')->willReturn(null);
+        $this->receiverAccount->method('getAccount')->willReturn('12345');
+        $this->receiverAccount->method('getAccountDigit')->willReturn('9');
+
         $this->receiver = $this->createMock(Receiver::class);
         $this->receiver->method('getId')->willReturn(123456789);
-        $this->receiver->method('getAccount')->willReturn($this->account);
+        $this->receiver->method('getAccount')->willReturn($this->receiverAccount);
         $this->receiver->method('getAddress')->willReturn($this->address);
         $this->receiver->method('getDocument')->willReturn('11111111000111');
         $this->receiver->method('getName')->willReturn('LOREM IPSUM DOLOR SIT AMET CONSECTETUR');
@@ -171,7 +181,7 @@ class ItauTest extends TestCase
 
     public function testTrailer()
     {
-        $exclusiveTrailer = '34199999         000001000005                                                                                                                                                                                                                   ';
+        $exclusiveTrailer = '34199999         000001000004                                                                                                                                                                                                                   ';
         $reflectionMethod = new ReflectionMethod($this->bank, 'trailer');
         $generated = $reflectionMethod->invoke($this->bank);
 
@@ -200,22 +210,6 @@ class ItauTest extends TestCase
         $this->assertEquals(1452, strlen((string) $generated));
     }
 
-    public function testGetFinality()
-    {
-        $reflectionMethod = new ReflectionMethod($this->bank, 'getFinality');
-
-        $this->assertEquals('00001', $reflectionMethod->invoke($this->bank, Finality::PAGAMENTO_IMPOSTOS_E_TAXAS));
-        $this->assertEquals('00002', $reflectionMethod->invoke($this->bank, Finality::PAGAMENTO_CONCESSIONARIAS));
-        $this->assertEquals('00003', $reflectionMethod->invoke($this->bank, Finality::PAGAMENTO_DIVIDENDENDOS));
-        $this->assertEquals('00004', $reflectionMethod->invoke($this->bank, Finality::PAGAMENTO_SALARIOS));
-        $this->assertEquals('00005', $reflectionMethod->invoke($this->bank, Finality::PAGAMENTO_FORNECEDORES));
-        $this->assertEquals('00006', $reflectionMethod->invoke($this->bank, Finality::PAGAMENTO_HONORARIOS));
-        $this->assertEquals('00007', $reflectionMethod->invoke($this->bank, Finality::PAGAMENTO_ALUGUEIS_E_CONDOMINIOS));
-        $this->assertEquals('00008', $reflectionMethod->invoke($this->bank, Finality::PAGAMENTO_DUPLICATAS_E_TITULOS));
-        $this->assertEquals('00009', $reflectionMethod->invoke($this->bank, Finality::PAGAMENTO_MENSALIDADE_ESCOLAR));
-        $this->assertEquals('00010', $reflectionMethod->invoke($this->bank, Finality::CREDITO_CONTA));
-    }
-
     public function testStatus()
     {
         $reflectionMethod = new ReflectionMethod($this->bank, 'getStatus');
@@ -231,5 +225,48 @@ class ItauTest extends TestCase
         $this->assertEquals(2, count($this->bank->getPayments()));
         $this->assertNotEmpty($this->bank->getPayments());
         $this->assertContains($this->payment, $this->bank->getPayments());
+    }
+
+    public function testGenerateTwiceReturnsSameFile()
+    {
+        $this->assertEquals($this->bank->generate(), $this->bank->generate());
+    }
+
+    public static function invalidReceiverAccounts(): array
+    {
+        return [
+            'outro banco' => [Bank::BRADESCO, '1234', '12345', '9', 'não é do Itaú'],
+            'agência com 5 dígitos' => [Bank::ITAU, '12345', '12345', '9', 'agência'],
+            'conta com 7 dígitos' => [Bank::ITAU, '1234', '1234567', '9', 'tem que ter até 6 dígitos'],
+            'conta sem dígito' => [Bank::ITAU, '1234', '12345', '', 'dígito da conta'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('invalidReceiverAccounts')]
+    public function testInvalidReceiverAccountThrows(Bank $bank, string $agency, string $number, string $digit, string $message)
+    {
+        $account = $this->createMock(BankAccount::class);
+        $account->method('getBank')->willReturn($bank);
+        $account->method('getAgency')->willReturn($agency);
+        $account->method('getAccount')->willReturn($number);
+        $account->method('getAccountDigit')->willReturn($digit);
+
+        $receiver = $this->createMock(Receiver::class);
+        $receiver->method('getAccount')->willReturn($account);
+        $receiver->method('getName')->willReturn('FULANO');
+
+        $payment = $this->createMock(Payment::class);
+        $payment->method('getReceiver')->willReturn($receiver);
+        $payment->method('getDate')->willReturn(new DateTime('2025-01-01'));
+        $payment->method('getStatus')->willReturn(Status::REGISTRO);
+
+        $itau = new Itau($this->payer);
+        $itau->setShippingDate(new DateTime('2025-01-01'));
+        $itau->addPayment($payment);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+
+        $itau->generate();
     }
 }
