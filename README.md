@@ -9,7 +9,7 @@ Este projeto tem como objetivo facilitar a criação, processamento e integraç�
 Atualmente, inclui suporte para:
 
 * Geração de arquivos CNAB240
-* Integração com bancos (ex: Bradesco)
+* Integração com bancos: Bradesco e Itaú (SISPAG, crédito em conta corrente no Itaú)
 * Estrutura extensível para novos bancos
 * Organização modular para facilitar manutenção
 
@@ -46,7 +46,8 @@ src/
  └── Shipping/
      └── Cnab240/
          └── Bank/
-             └── Bradesco.php
+             ├── Bradesco.php
+             └── Itau.php
 ```
 
 * `Shipping/Cnab240`: Implementação do layout CNAB240
